@@ -4,7 +4,7 @@ A pretend patient portal for health literacy workshops. Learners practice everyd
 
 ## Open it
 
-1. Download or copy the folder. Keep `index.html`, `styles.css` and `app.js` together in the same folder.
+1. Download or copy the folder. Keep `index.html`, `styles.css`, `app.js` and the `images` folder together in the same folder.
 2. Double-click `index.html`. It opens in your web browser.
 
 That's it. You don't need to install anything, run a server, or be online. (When online, it uses the Inter and Montserrat fonts; offline, it falls back to the computer's own fonts and works the same.)
@@ -44,3 +44,6 @@ The Practice Guide on the right lists 7 tasks and ticks them off as they go:
 - The video visit never turns on the real camera or microphone.
 - "Read tip aloud" uses the voice built into the device. If the browser can't speak, a short note shows in place of the button.
 - The only thing saved on the computer is the text size and contrast choice.
+- When booking, learners see pretend photos of the clinic they pick (outside, front desk, waiting room). The pictures are drawings in the `images` folder.
+- The round **Help** button (bottom right) opens a pretend helper chat. It answers simple questions from a fixed list, and has a pretend "Report a problem" form. It never goes online and nothing is sent.
+- On phones and small tablets, the menu moves to a tab bar at the bottom of the screen, like a phone app.

@@ -35,27 +35,18 @@
     </div>
   </div>
 
-  <!-- App header: logo on the left, signed-in user on the right -->
+  <!-- App header: clinic photo and name on the left, signed-in user on the right.
+       It sticks to the top of the window like an app bar. -->
   <header class="app-header">
     <div class="brand">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
-      </span>
+      <img class="brand__photo" src="images/main-outside.svg" alt="" width="96" height="60">
       <span class="brand__text">
-        <span class="brand__name">Practice Health</span>
-        <span class="brand__sub">Patient Portal</span>
+        <span class="brand__name">Practice Health Community Clinic</span>
+        <span class="brand__sub">Patient Portal <span aria-hidden="true">&middot;</span> 123 Practice Street, Vancouver (pretend)</span>
       </span>
     </div>
     <div class="user-area" id="user-area"></div>
   </header>
-
-  <!-- Clinic name and address strip, like the booking site's location header -->
-  <div class="clinic-header">
-    <div class="clinic-header__inner">
-      <p class="clinic-header__name">Practice Health Community Clinic</p>
-      <p class="clinic-header__address">123 Practice Street, Vancouver, BC (pretend address)</p>
-    </div>
-  </div>
 
   <!-- Three columns: menu, main content, practice guide -->
   <div class="layout" id="layout">
@@ -89,6 +80,11 @@
       </div>
     </div>
   </footer>
+
+  <!-- Help chat: the round button opens a pretend helper (built in app.js) -->
+  <div class="help-widget" id="help-widget">
+    <button type="button" class="help-fab" id="help-button" aria-expanded="false" aria-controls="help-panel">Help</button>
+  </div>
 
   <!-- Pop-up messages are announced to screen readers from here -->
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>

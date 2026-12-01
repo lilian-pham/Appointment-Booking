@@ -76,6 +76,13 @@
     user: 'M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 21c0-4 4-6 8-6s8 2 8 6',
     send: 'M3 11l18-8-8 18-2-8z',
     shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+    doctor: 'M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5M9 15v3a2 2 0 0 0 4 0M15 15v2.5M14 19.5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0',
+    syringe: 'M15 3l6 6M18 6l-9.5 9.5-3-3L15 3M5.5 12.5l6 6M3 21l3.5-3.5M8.5 9.5l2 2M11.5 6.5l2 2',
+    building: 'M4 21V5h11v16M15 9h5v12M2 21h20M7 8h2M11 8h1M7 12h2M11 12h1M8 21v-4h3v4',
+    help: CIRCLE + 'M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17v.01',
+    close: 'M6 6l12 12M18 6L6 18',
+    chat: 'M4 5h16v11H9l-5 4zM8 10h.01M12 10h.01M16 10h.01',
+    image: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0',
   };
 
   function icon(name) {
@@ -223,6 +230,56 @@
         option.disabled && h('span', { class: 'tag' }, 'Taken')));
   }
 
+  /* Bigger app-style choice: icon circle, title, chips and a short note.
+     Still a real radio button inside, so keyboards and screen readers work. */
+  function optionCard(name, option, selected) {
+    return h('label', { class: 'choice choice--card' },
+      h('input', { type: 'radio', name, value: option.value, checked: option.value === selected }),
+      h('span', { class: 'choice__icon', 'aria-hidden': 'true' }, icon(option.icon)),
+      h('span', { class: 'choice__text' },
+        h('strong', { class: 'choice__title' }, option.label),
+        h('span', { class: 'chips' },
+          option.chip && h('span', { class: 'chip' }, option.chip),
+          option.available && h('span', { class: 'chip chip--available' }, option.available)),
+        option.detail && h('span', { class: 'choice__detail' }, option.detail)),
+      h('span', { class: 'choice__picked', 'aria-hidden': 'true' }, icon('check'), 'Picked'));
+  }
+
+  function cardFieldset(name, legend, options, selected, errorEl) {
+    return h('fieldset', null,
+      h('legend', null, legend),
+      h('div', { class: 'choices choices--cards' }, options.map((o) => optionCard(name, o, selected))),
+      errorEl);
+  }
+
+  /* Photo viewer for a clinic: one big picture and small buttons to switch */
+  function clinicPhotos(place, { compact = false } = {}) {
+    const big = h('img', { class: 'gallery__img', src: place.photos[0].src, alt: place.photos[0].alt, width: 640, height: 400 });
+    const caption = h('p', { class: 'gallery__caption' }, place.photos[0].label);
+    const thumbs = place.photos.length > 1 && h('div', { class: 'gallery__thumbs', role: 'group', 'aria-label': `More photos of ${place.label}` },
+      place.photos.map((photo, i) => h('button', {
+        type: 'button', class: 'gallery__thumb', 'aria-pressed': i === 0 ? 'true' : 'false',
+        onclick: (e) => {
+          big.src = photo.src;
+          big.alt = photo.alt;
+          caption.textContent = photo.label;
+          e.currentTarget.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.currentTarget)));
+        },
+      },
+      h('img', { src: photo.src, alt: '', width: 96, height: 60 }),
+      h('span', null, photo.label))));
+
+    return h('section', { class: compact ? 'gallery gallery--compact' : 'gallery', 'aria-label': `Photos of ${place.label}` },
+      h('div', { class: 'gallery__frame' }, big, caption),
+      h('div', { class: 'gallery__side' },
+        h('h3', { class: 'gallery__title' }, icon('image'), compact ? place.label : `What ${place.label} looks like`),
+        h('ul', { class: 'meta' },
+          li(icon(place.value === 'video' ? 'video' : 'mapPin'), place.detail),
+          li(icon('clock'), place.hours)),
+        thumbs,
+        !compact && place.value !== 'video' && h('p', { class: 'gallery__note' }, 'Look for this building and sign when you arrive. Pretend pictures for practice.')));
+  }
+
   function groupError(id) {
     return h('p', { class: 'field-error', id, hidden: true });
   }
@@ -340,16 +397,43 @@
   ];
 
   const REASONS = [
-    { value: 'checkup', label: 'Yearly check-up', detail: 'A regular visit to check on your health.' },
-    { value: 'new', label: 'New health concern', detail: 'Something new is bothering you.' },
-    { value: 'followup', label: 'Follow-up visit', detail: 'Your doctor asked you to come back.' },
-    { value: 'shot', label: 'Flu shot', detail: 'A quick visit for a shot.' },
+    { value: 'checkup', label: 'Yearly check-up', detail: 'A regular visit to check on your health.', icon: 'doctor', chip: 'In-Clinic or Video', available: 'Available tomorrow' },
+    { value: 'new', label: 'New health concern', detail: 'Something new is bothering you.', icon: 'alert', chip: 'In-Clinic or Video', available: 'Available tomorrow' },
+    { value: 'followup', label: 'Follow-up visit', detail: 'Your doctor asked you to come back.', icon: 'calendar', chip: 'In-Clinic or Video' },
+    { value: 'shot', label: 'Flu shot', detail: 'A quick visit for a shot.', icon: 'syringe', chip: 'In-Clinic', available: 'Available tomorrow' },
   ];
 
+  /* Each place has pretend photos (drawings in the images folder) that
+     show up when a learner picks it, so they know what to look for. */
   const LOCATIONS = [
-    { value: 'main', label: 'Main Street Clinic', detail: '100 Main Street (pretend address)' },
-    { value: 'river', label: 'Riverside Clinic', detail: '45 River Road (pretend address)' },
-    { value: 'video', label: 'Video visit', detail: 'From home, on a computer or tablet' },
+    {
+      value: 'main', label: 'Main Street Clinic', detail: '100 Main Street (pretend address)',
+      icon: 'building', chip: 'In-Clinic', available: 'Available tomorrow',
+      hours: 'Mon to Fri 9:30 am to 6:30 pm, Sat 9:30 am to 5:00 pm',
+      photos: [
+        { src: 'images/main-outside.svg', label: 'Outside', alt: 'Main Street Clinic from the street: a two-storey building with a blue sign over glass front doors.' },
+        { src: 'images/main-reception.svg', label: 'Front desk', alt: 'The check-in desk inside Main Street Clinic, with a staff member behind it.' },
+        { src: 'images/main-waiting.svg', label: 'Waiting room', alt: 'The waiting room at Main Street Clinic: a row of blue chairs and a "Now serving" screen.' },
+      ],
+    },
+    {
+      value: 'river', label: 'Riverside Clinic', detail: '45 River Road (pretend address)',
+      icon: 'building', chip: 'In-Clinic',
+      hours: 'Mon to Fri 9:00 am to 5:00 pm',
+      photos: [
+        { src: 'images/river-outside.svg', label: 'Outside', alt: 'Riverside Clinic from the street: a two-storey building with a green sign over glass front doors.' },
+        { src: 'images/river-reception.svg', label: 'Front desk', alt: 'The check-in desk inside Riverside Clinic, with a staff member behind it.' },
+        { src: 'images/river-waiting.svg', label: 'Waiting room', alt: 'The waiting room at Riverside Clinic: a row of green chairs and a "Now serving" screen.' },
+      ],
+    },
+    {
+      value: 'video', label: 'Video visit', detail: 'From home, on a computer or tablet',
+      icon: 'video', chip: 'Video', available: 'Available tomorrow',
+      hours: 'No travel needed. Join from the Video Visit page.',
+      photos: [
+        { src: 'images/video-home.svg', label: 'At home', alt: 'A laptop on a table at home, showing the doctor on screen.' },
+      ],
+    },
   ];
 
   const SLOT_TIMES = [[9, 0], [10, 30], [13, 0], [15, 30]];
@@ -657,7 +741,7 @@
      ========================================================= */
   const NAV = [
     { route: 'home', label: 'Home', icon: 'home' },
-    { route: 'appointments', label: 'Appointments', icon: 'calendar' },
+    { route: 'appointments', label: 'Appoint\u00ADments', icon: 'calendar' },
     { route: 'results', label: 'Test Results', icon: 'results' },
     { route: 'messages', label: 'Messages', icon: 'message', badge: true },
     { route: 'medicines', label: 'Medicines', icon: 'pill' },
@@ -804,6 +888,7 @@
     clearSessionTimers();
     stopSpeaking();
     toastRegion.replaceChildren();
+    resetHelp();
     state = freshState();
     go('login');
     toast('Everything is reset. You can start again.', 'info');
@@ -1137,12 +1222,12 @@
           p(next.location)),
         linkBtn('See details', 'appointments', 'light')),
       h('h2', null, 'What would you like to do?'),
-      h('ul', { class: 'card-grid' }, cards.map((c) => h('li', null,
-        h('a', { href: `#/${c.route}`, class: 'home-card' },
-          h('span', { class: 'home-card__icon' }, icon(c.icon)),
-          h('span', { class: 'home-card__title' }, c.title),
-          h('span', { class: 'home-card__note' }, c.note),
-          h('span', { class: 'home-card__status' }, c.status))))),
+      h('ul', { class: 'card-grid' }, cards.map((c) => h('li', { class: 'home-card' },
+        h('span', { class: 'home-card__icon', 'aria-hidden': 'true' }, icon(c.icon)),
+        h('h3', { class: 'home-card__title' }, c.title),
+        h('span', { class: 'chips' }, h('span', { class: 'chip chip--available' }, c.status)),
+        h('p', { class: 'home-card__note' }, c.note),
+        h('a', { href: `#/${c.route}`, class: 'btn btn--primary btn--block', 'aria-label': `Open ${c.title}` }, 'Open')))),
     ];
   }
 
@@ -1229,9 +1314,16 @@
 
     let body;
     if (b.step === 1) {
-      body = radioFieldset('reason', 'Choose one reason:', REASONS, b.reason, errorEl);
+      body = cardFieldset('reason', 'Choose one reason:', REASONS, b.reason, errorEl);
     } else if (b.step === 2) {
-      body = radioFieldset('location', 'Choose one place:', LOCATIONS, b.location, errorEl);
+      const picked = LOCATIONS.find((l) => l.value === b.location);
+      body = [
+        cardFieldset('location', 'Choose one place. You will see photos of the place you pick.', LOCATIONS, b.location, errorEl),
+        h('p', { class: 'sr-only', id: 'photo-status', 'aria-live': 'polite' }),
+        h('div', { id: 'clinic-preview' }, picked
+          ? clinicPhotos(picked)
+          : h('p', { class: 'gallery-empty' }, icon('image'), 'Pick a place above to see photos of it.')),
+      ];
     } else if (b.step === 3) {
       body = h('fieldset', null,
         h('legend', null, 'Choose one open time. Times marked "Taken" are already booked.'),
@@ -1251,6 +1343,7 @@
           ['Time', timeOf(slot.when)],
           ['Doctor', DOCTOR],
         ]),
+        clinicPhotos(place, { compact: true }),
         p('Nothing is booked until you press Confirm appointment.'),
       ];
     }
@@ -1273,6 +1366,11 @@
       if (fields.includes(e.target.name)) {
         b[e.target.name] = e.target.value;
         clearGroupError(e.target.name, errorEl);
+        if (e.target.name === 'location') {
+          const place = LOCATIONS.find((l) => l.value === b.location);
+          document.getElementById('clinic-preview').replaceChildren(clinicPhotos(place));
+          document.getElementById('photo-status').textContent = `Photos of ${place.label} are shown below the choices.`;
+        }
       }
     }
 
@@ -1893,6 +1991,258 @@
   }
 
   /* =========================================================
+     19b. Help chat (bottom right)
+     A pretend helper bot. It never goes online: it matches a few
+     key words and answers from the list below.
+     ========================================================= */
+  const HELP_REPLIES = [
+    { keys: ['emergency', '911', 'chest pain', 'can\'t breathe', 'cannot breathe', 'bleeding', 'suicide'],
+      text: 'If this is an emergency, call 911 right away. Do not use the portal or this chat for emergencies.' },
+    { keys: ['this page', 'what do i do', 'stuck'],
+      text: () => `Here is a tip for this page: ${TIPS[current.name] || TIPS.home}` },
+    { keys: ['username', 'log in', 'login', 'sign in', 'signin'],
+      text: 'To log in, type the username "practice" and the password "Health123". Then press Log in. The Practice login card shows these too.',
+      chips: ['Two-step code', 'Forgot password'] },
+    { keys: ['code', 'two-step', 'verify', 'text message', 'sms'],
+      text: 'After you log in, look at the pretend phone on the screen. It shows a 6-number code. Type the code in the box, then press Check code.' },
+    { keys: ['forgot', 'password', 'reset password'],
+      text: 'On the log in page, press "Forgot your password?". You will make a new password one step at a time.' },
+    { keys: ['photo', 'picture', 'look like', 'building'],
+      text: 'When you book a visit, pick a place in step 2. Photos of that clinic show up under the choices. Use the small buttons to see the front desk and waiting room.' },
+    { keys: ['video', 'camera', 'microphone', 'mic', 'mute'],
+      text: 'Go to Video Visit and follow the steps. This practice never turns on your real camera or microphone. In the call, Mute turns off your sound and End call leaves.' },
+    { keys: ['book', 'appointment', 'visit', 'schedule'],
+      text: 'To book: go to Appointments, then press Book new appointment. Pick a reason, a place, and an open time. Check the details, then press Confirm appointment.',
+      chips: ['See clinic photos', 'Clinic hours'] },
+    { keys: ['result', 'lab', 'test', 'blood'],
+      text: 'Go to Test Results and pick a test. Look at the Flag column: it shows if a number is outside the normal range. Your care team will explain what it means for you.' },
+    { keys: ['refill', 'medicine', 'pharmacy', 'prescription', 'pill'],
+      text: 'Go to Medicines. Find your medicine and press Request refill. Choose where to pick it up, then check and confirm.' },
+    { keys: ['message', 'write', 'email', 'ask my doctor', 'reply'],
+      text: 'Go to Messages and press Write a message. Pick a topic, add a short subject, write your question, then press Send. Messages are not for emergencies.' },
+    { keys: ['log out', 'logout', 'sign out'],
+      text: 'Press Log out at the top right. Always log out when you are done, especially on a shared computer.' },
+    { keys: ['bigger', 'text size', 'small', 'read', 'see', 'contrast'],
+      text: 'Use the yellow bar at the very top. Press Large or Extra large to make words bigger. High contrast makes the colours stronger.' },
+    { keys: ['start over', 'reset', 'restart'],
+      text: 'Press Start over in the yellow bar at the top. It clears all practice progress.' },
+    { keys: ['hours', 'open', 'close', 'address', 'where', 'phone', 'call', 'contact'],
+      text: 'Main Street Clinic is open Monday to Friday 9:30 am to 6:30 pm, and Saturday 9:30 am to 5:00 pm. Phone: 555-0100. (All pretend.)' },
+    { keys: ['report', 'problem', 'bug', 'broken', 'not working'],
+      text: 'Sorry something went wrong. You can tell us about it.', action: 'report' },
+    { keys: ['thank', 'thanks'],
+      text: 'You are welcome! Ask me anything else, any time.' },
+    { keys: ['hello', 'hi', 'hey'],
+      text: 'Hello! What can I help you with?' },
+  ];
+
+  const HELP_START_CHIPS = ['Help with this page', 'Book an appointment', 'Test results', 'Report a problem'];
+  const HELP_FALLBACK_CHIPS = ['Log in', 'Book an appointment', 'Request a refill', 'Video visit'];
+
+  function matchHelp(text) {
+    const q = ` ${text.toLowerCase().replace(/[^a-z0-9'\s-]/g, ' ')} `;
+    return HELP_REPLIES.find((r) => r.keys.some((k) => (k.length <= 3 ? q.includes(` ${k} `) : q.includes(k))));
+  }
+
+  let help = null;
+
+  function buildHelp() {
+    const widget = document.getElementById('help-widget');
+    const fab = document.getElementById('help-button');
+    const log = h('div', { class: 'help-log', role: 'log', 'aria-live': 'polite', 'aria-label': 'Chat messages' });
+    const chipsEl = h('div', { class: 'help-chips', role: 'group', 'aria-label': 'Suggested questions' });
+    const input = h('input', { type: 'text', id: 'help-input', class: 'help-input', autocomplete: 'off', placeholder: 'Type your question' });
+    const chatForm = h('form', {
+      class: 'help-compose', novalidate: true,
+      onsubmit: (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        if (!text) {
+          input.focus();
+          return;
+        }
+        input.value = '';
+        ask(text);
+      },
+    },
+    h('label', { class: 'sr-only', for: 'help-input' }, 'Type your question'),
+    input,
+    h('button', { type: 'submit', class: 'help-send' }, icon('send'), h('span', { class: 'sr-only' }, 'Send')));
+
+    const chatView = h('div', { class: 'help-view' }, log, chipsEl, chatForm);
+    const reportView = h('div', { class: 'help-view', hidden: true });
+
+    const panel = h('section', {
+      class: 'help-panel', id: 'help-panel', role: 'dialog', 'aria-labelledby': 'help-title', hidden: true,
+      onkeydown: (e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          closeHelp();
+        }
+      },
+    },
+    h('header', { class: 'help-head' },
+      h('span', { class: 'help-head__mark', 'aria-hidden': 'true' }, icon('chat')),
+      h('div', null,
+        h('h2', { id: 'help-title' }, 'Practice Health Help'),
+        h('p', null, 'A practice helper. Not a real person, and not for emergencies.')),
+      h('button', { type: 'button', class: 'help-close', onclick: () => closeHelp() },
+        icon('close'), h('span', { class: 'sr-only' }, 'Close help'))),
+    chatView, reportView);
+
+    widget.insertBefore(panel, fab);
+    fab.addEventListener('click', () => (panel.hidden ? openHelp() : closeHelp()));
+    fab.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !panel.hidden) closeHelp();
+    });
+    help = { widget, fab, panel, log, chipsEl, input, chatView, reportView, started: false, timer: null };
+  }
+
+  function paintFab() {
+    const open = !help.panel.hidden;
+    help.fab.setAttribute('aria-expanded', String(open));
+    help.fab.classList.toggle('is-open', open);
+    help.fab.replaceChildren(...(open
+      ? [icon('close'), h('span', { class: 'sr-only' }, 'Close help')]
+      : [icon('help'), h('span', null, 'Help')]));
+  }
+
+  function openHelp() {
+    help.panel.hidden = false;
+    paintFab();
+    if (!help.started) {
+      help.started = true;
+      botSay('Hi! I am the practice helper. Ask me how to do something in the portal, or pick a question below.', HELP_START_CHIPS, true);
+    }
+    if (!help.reportView.hidden) help.reportView.querySelector('textarea, input').focus();
+    else help.input.focus();
+  }
+
+  function closeHelp() {
+    help.panel.hidden = true;
+    paintFab();
+    help.fab.focus();
+  }
+
+  function addBubble(who, text) {
+    const bubble = h('div', { class: `bubble bubble--${who}` },
+      h('span', { class: 'sr-only' }, who === 'bot' ? 'Helper says: ' : 'You said: '),
+      text);
+    help.log.appendChild(bubble);
+    help.log.scrollTop = help.log.scrollHeight;
+  }
+
+  function setChips(labels) {
+    help.chipsEl.replaceChildren(...(labels || []).map((label) => h('button', {
+      type: 'button', class: 'help-chip',
+      onclick: () => {
+        help.input.focus(); // chips are redrawn, so keep focus somewhere sensible
+        ask(label);
+      },
+    }, label)));
+  }
+
+  /* Show "typing" dots briefly so the answer feels like a chat */
+  function botSay(text, chips, instant) {
+    clearTimeout(help.timer);
+    help.log.querySelector('.bubble--typing')?.remove();
+    setChips([]);
+    if (instant) {
+      addBubble('bot', text);
+      setChips(chips);
+      return;
+    }
+    const typing = h('div', { class: 'bubble bubble--bot bubble--typing', 'aria-hidden': 'true' }, h('span'), h('span'), h('span'));
+    help.log.appendChild(typing);
+    help.log.scrollTop = help.log.scrollHeight;
+    help.timer = setTimeout(() => {
+      typing.remove();
+      addBubble('bot', text);
+      setChips(chips);
+    }, 650);
+  }
+
+  function ask(text) {
+    addBubble('me', text);
+    if (/see clinic photos/i.test(text)) text = 'photo';
+    if (/help with this page/i.test(text)) text = 'this page';
+    if (/^(something else|back to questions)$/i.test(text)) {
+      botSay('Sure. What else can I help you with? Type a question or pick one below.', HELP_START_CHIPS);
+      return;
+    }
+    const match = matchHelp(text);
+    if (!match) {
+      botSay('Sorry, I did not understand that. Try fewer words, like "book" or "refill", or pick one of these:', HELP_FALLBACK_CHIPS);
+      return;
+    }
+    const reply = typeof match.text === 'function' ? match.text() : match.text;
+    if (match.action === 'report') {
+      botSay(reply, HELP_START_CHIPS);
+      showReport();
+      return;
+    }
+    botSay(reply, match.chips || ['Help with this page', 'Something else']);
+  }
+
+  /* "Report a problem" form inside the help panel (pretend: nothing is sent) */
+  function showReport() {
+    const errorEl = h('p', { class: 'field-error', id: 'report-error', hidden: true });
+    const what = h('textarea', { id: 'report-what', rows: 3 });
+    const form = h('form', {
+      class: 'help-report', novalidate: true,
+      onsubmit: (e) => {
+        e.preventDefault();
+        if (!what.value.trim()) {
+          errorEl.replaceChildren(icon('alert'), h('span', null, 'Please say what did not work.'));
+          errorEl.hidden = false;
+          what.setAttribute('aria-invalid', 'true');
+          what.setAttribute('aria-describedby', 'report-error');
+          what.focus();
+          return;
+        }
+        showChat();
+        botSay('Thank you! Your report was sent. (Pretend: nothing really leaves this computer.)', HELP_START_CHIPS);
+      },
+    },
+    h('h3', null, 'Report a problem'),
+    h('p', { class: 'help-report__note' }, 'Tell us what went wrong with the portal. Do not include health details.'),
+    h('label', { class: 'label', for: 'report-name' }, 'Your name (optional)'),
+    h('input', { type: 'text', id: 'report-name', autocomplete: 'off' }),
+    h('label', { class: 'label', for: 'report-page' }, 'What were you trying to do?'),
+    h('input', { type: 'text', id: 'report-page', autocomplete: 'off', value: ROUTES[current.name] ? ROUTES[current.name].title : '' }),
+    h('label', { class: 'label', for: 'report-what' }, 'What did not work?'),
+    what,
+    errorEl,
+    h('div', { class: 'btn-row' },
+      btn('Send report', null, { type: 'submit', iconName: 'send' }),
+      btn('Back to chat', showChat, { variant: 'plain' })));
+    help.reportView.replaceChildren(form);
+    help.chatView.hidden = true;
+    help.reportView.hidden = false;
+    form.querySelector('input').focus();
+  }
+
+  function showChat() {
+    help.reportView.hidden = true;
+    help.chatView.hidden = false;
+    help.input.focus();
+  }
+
+  function resetHelp() {
+    clearTimeout(help.timer);
+    help.log.replaceChildren();
+    help.chipsEl.replaceChildren();
+    help.reportView.replaceChildren();
+    help.reportView.hidden = true;
+    help.chatView.hidden = false;
+    help.started = false;
+    if (!help.panel.hidden) {
+      help.panel.hidden = true;
+      paintFab();
+    }
+  }
+
+  /* =========================================================
      20. Start up
      ========================================================= */
   const main = document.getElementById('main');
@@ -1908,6 +2258,8 @@
 
   function init() {
     applySettings();
+    buildHelp();
+    paintFab();
 
     document.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => {
       settings.textSize = b.dataset.size;
